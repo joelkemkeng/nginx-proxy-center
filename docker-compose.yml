@@ -1,0 +1,27 @@
+services:
+  nginx-proxy:
+    image: nginx:1.25-alpine
+    container_name: nginx-proxy-central
+    restart: unless-stopped
+    ports:
+      - "80:80"        # Port production
+      - "443:443"      # Port production SSL
+    volumes:
+      - ./conf.d:/etc/nginx/conf.d:ro
+      - ./certs:/etc/letsencrypt:ro
+      - ./www:/var/www/certbot:ro
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - proxy-network
+
+  certbot:
+    image: certbot/certbot
+    container_name: certbot-central
+    volumes:
+      - ./certs:/etc/letsencrypt
+      - ./www:/var/www/certbot
+    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do sleep 12h & wait $${!}; certbot renew; done;'"
+
+networks:
+  proxy-network:
+    external: true
